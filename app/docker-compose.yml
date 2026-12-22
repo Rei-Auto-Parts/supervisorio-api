@@ -1,0 +1,49 @@
+# O nome do projeto vem daqui, nunca do diretorio: como o compose vive em `app/` em
+# todo repositorio da organizacao, sem esta linha todos colidem no projeto `app`.
+name: ${PROJECT_NAME:-supervisorio-api}
+
+services:
+  dev:
+    build:
+      context: .
+      target: dev
+    image: ${PROJECT_NAME:-supervisorio-api}-dev
+    container_name: ${PROJECT_NAME:-supervisorio-api}-dev
+    networks: [interna]
+    working_dir: /app
+    volumes:
+      - ./:/app
+    ports:
+      - "${API_PORT:-8001}:8000"
+    environment:
+      INIT_WAIT_FOR: postgres:5432
+      PYTHONPATH: /app
+      DATABASE_URL: postgresql+psycopg://supervisorio:${POSTGRES_PASSWORD:-supervisorio_dev}@postgres:5432/supervisorio
+    command: ["sleep", "infinity"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Banco descartavel, so para desenvolvimento e testes. Nao ha as tabelas `public.producao_*` aqui:
+  # essa tabela existe apenas no Postgres de producao, escrita pelo sincronizador.
+  postgres:
+    image: postgres:16-alpine
+    container_name: ${PROJECT_NAME:-supervisorio-api}-postgres
+    networks: [interna]
+    environment:
+      POSTGRES_DB: supervisorio
+      POSTGRES_USER: supervisorio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-supervisorio_dev}
+    expose:
+      - "5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supervisorio -d supervisorio"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+networks:
+  interna:
+    name: ${PROJECT_NAME:-supervisorio-api}-interna
