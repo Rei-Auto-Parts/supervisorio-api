@@ -37,4 +37,10 @@ def test_should_publish_every_route_under_api() -> None:
         "/api/dosing/summary",
         "/api/dosing/series",
         "/api/batches",
+        "/api/flow",
+        "/api/consumption/components",
+        "/api/production/pace",
+        "/api/recipes",
+        "/api/alarms",
+        "/api/alarms/series",
     }
