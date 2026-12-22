@@ -27,7 +27,14 @@ BATCH_COLUMNS = """
     ciclo integer, receita text, p_areia_retorno real, p_bentonita real, p_bentonita_imp real,
     p_carvao real, p_dextrina real, moldadora text, usuario text, r_areia_retorno real,
     r_bentonita real, r_bentonita_imp real, r_carvao real, r_dextrina real, r_ft_agua real,
-    d_ft_agua real, synced_at timestamptz NOT NULL DEFAULT now()
+    d_ft_agua real, r_tp_agua real, r_mistura_seca real, r_mistura_umida real, r_descarga real,
+    synced_at timestamptz NOT NULL DEFAULT now()
+"""
+ALARM_DDL = """
+    CREATE TABLE IF NOT EXISTS public.alarmhistory (
+        al_start_time timestamp, al_tag text, al_message text, al_active integer,
+        al_group integer, al_priority integer, al_norm_time timestamp, al_event_time timestamp,
+        synced_at timestamptz NOT NULL DEFAULT now())
 """
 MOLD_TABLES = {"FBO-XII": "producao_fboxii_db", "VICK": "producao_vick_db"}
 BATCH_TABLES = {"MT-1": "producao_mt1_db", "MT-2": "producao_mt2_db"}
@@ -52,6 +59,10 @@ RECIPE = {
     "r_dextrina": 0.3,
     "r_ft_agua": 12.5,
     "d_ft_agua": 12.5,
+    "r_tp_agua": 0,
+    "r_mistura_seca": 0,
+    "r_mistura_umida": 60,
+    "r_descarga": 17,
 }
 
 
@@ -77,6 +88,10 @@ def create_source_tables(database_url: str) -> Engine:
                     text(f"CREATE INDEX IF NOT EXISTS idx_{table} ON public.{table} ({day})")
                 )
         connection.execute(text(STATUS_DDL))
+        connection.execute(text(ALARM_DDL))
+        connection.execute(
+            text("CREATE INDEX IF NOT EXISTS idx_alarm ON public.alarmhistory (al_start_time)")
+        )
     return engine
 
 
@@ -87,7 +102,7 @@ def build_test_engine(database_url: str) -> Engine:
 
 
 def clear_source_tables(engine: Engine) -> None:
-    tables = [*MOLD_TABLES.values(), *BATCH_TABLES.values(), "sincronizacao_status"]
+    tables = [*MOLD_TABLES.values(), *BATCH_TABLES.values(), "sincronizacao_status", "alarmhistory"]
     with engine.begin() as connection:
         connection.execute(text("TRUNCATE " + ", ".join(f"public.{name}" for name in tables)))
 
@@ -143,3 +158,33 @@ def insert_sync_status(
             ),
             {"table": table, "minutes": minutes_ago, "error": error},
         )
+
+
+def insert_alarm(
+    engine: Engine,
+    message: str,
+    started_at: datetime,
+    ended_at: datetime | None = None,
+    priority: int = 1,
+    tag: str | None = None,
+) -> None:
+    """Como o supervisorio: uma linha ao ligar e outra, com o mesmo inicio, ao normalizar."""
+    rows = [(1, None)] if ended_at is None else [(1, None), (0, ended_at)]
+    with engine.begin() as connection:
+        for active, norm_time in rows:
+            connection.execute(
+                text(
+                    "INSERT INTO public.alarmhistory (al_start_time, al_tag, al_message, "
+                    "al_active, al_group, al_priority, al_norm_time, al_event_time) VALUES "
+                    "(:start, :tag, :message, :active, 1, :priority, :norm, :event)"
+                ),
+                {
+                    "start": started_at,
+                    "tag": tag or message,
+                    "message": message,
+                    "active": active,
+                    "priority": priority,
+                    "norm": norm_time,
+                    "event": norm_time or started_at,
+                },
+            )

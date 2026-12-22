@@ -1,4 +1,4 @@
 {
-  "active": "specs/001-dosagem-e-consumo",
-  "title": "Dosagem e consumo: views tratadas no schema app, consumo por moldadora, dosagem contra receita, bateladas e situação da sincronização. Fora: tolerância, alarmes, autenticação, edição de configuração."
+  "active": "specs/002-novas-telas",
+  "title": "Novas rotas de fluxo, componentes, ritmo, receitas e alarmes. Fora: tolerância, autenticação, edição de configuração."
 }

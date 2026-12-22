@@ -5,8 +5,7 @@ API interna da fundição que lê os dados do supervisório, copiados pelo
 entrega prontos para o painel [supervisorio-web](https://github.com/Rei-Auto-Parts/supervisorio-web).
 Stack: Python 3.12, FastAPI, SQLAlchemy, Alembic e PostgreSQL.
 
-As regras estão em [`specs/001-dosagem-e-consumo/spec.md`](specs/001-dosagem-e-consumo/spec.md) e
-os princípios do projeto em [`.specify/project.md`](.specify/project.md).
+As regras estão em [`specs/`](specs/) e os princípios do projeto em [`.specify/project.md`](.specify/project.md).
 
 ## Rotas
 
@@ -17,6 +16,12 @@ os princípios do projeto em [`.specify/project.md`](.specify/project.md).
 | `GET /api/consumption/series` | O mesmo por dia, semana, mês ou ano |
 | `GET /api/dosing/summary` | Real contra receita, por componente |
 | `GET /api/dosing/series` | Desvio de um componente ao longo do tempo, por misturador |
+| `GET /api/flow` | Areia de cada misturador para cada moldadora |
+| `GET /api/consumption/components` | Consumo de cada componente ao longo do tempo |
+| `GET /api/production/pace` | Ritmo por hora e intervalos sem molde |
+| `GET /api/recipes` | Receitas usadas e ajustes feitos nelas |
+| `GET /api/alarms` | Falhas e avisos: totais, áreas, ranking e horários |
+| `GET /api/alarms/series` | Falhas e avisos ao longo do tempo |
 | `GET /api/batches` | Bateladas, uma a uma |
 | `GET /api/sync-status` | Se os dados estão chegando |
 | `GET /api/health` | Estado da API e do banco |
